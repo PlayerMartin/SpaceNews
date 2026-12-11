@@ -2,7 +2,7 @@ name: Build and deploy digest
 
 on:
   schedule:
-    - cron: "17 * * * *"      # hourly (GitHub may delay scheduled runs by 15-30 min)
+    - cron: "17 7 * * *"      # hourly (GitHub may delay scheduled runs by 15-30 min)
   workflow_dispatch:           # "Run workflow" button, also usable from the GitHub mobile site
   push:
     branches: [main]
