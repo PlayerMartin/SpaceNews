@@ -1,0 +1,11 @@
+[
+  {"name": "NASA",              "url": "https://www.nasa.gov/feed/"},
+  {"name": "SpaceNews",         "url": "https://spacenews.com/feed/"},
+  {"name": "Ars Technica",      "url": "https://arstechnica.com/space/feed/"},
+  {"name": "Space.com",         "url": "https://www.space.com/feeds/all"},
+  {"name": "Universe Today",    "url": "https://www.universetoday.com/feed"},
+  {"name": "Sky & Telescope",   "url": "https://skyandtelescope.org/feed/"},
+  {"name": "NASASpaceflight",   "url": "https://www.nasaspaceflight.com/feed/"},
+  {"name": "Phys.org Space",    "url": "https://phys.org/rss-feed/space-news/"},
+  {"name": "Quanta",            "url": "https://api.quantamagazine.org/feed/"}
+]

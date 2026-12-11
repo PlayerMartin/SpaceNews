@@ -1,0 +1,76 @@
+name: Build and deploy digest
+
+on:
+  schedule:
+    - cron: "17 * * * *"      # hourly (GitHub may delay scheduled runs by 15-30 min)
+  workflow_dispatch:           # "Run workflow" button, also usable from the GitHub mobile site
+  push:
+    branches: [main]
+
+# one build at a time; never cancel a run that is mid-deploy
+concurrency:
+  group: digest
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write          # to save state on the `state` branch
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements.txt
+
+      - run: pip install -r requirements.txt
+
+      - name: Test
+        run: python -m unittest discover -s tests
+
+      # State (story history + cached Hacker News lookups) lives on a one-commit
+      # `state` branch. Pushing it each run also counts as repository activity,
+      # which keeps GitHub from disabling the schedule after 60 idle days.
+      - name: Restore state
+        run: |
+          mkdir -p data
+          if git fetch --depth=1 origin state 2>/dev/null; then
+            git show FETCH_HEAD:items.json > data/items.json
+            echo "restored $(python -c 'import json;print(len(json.load(open("data/items.json"))))') items"
+          else
+            echo "no saved state yet (first run)"
+          fi
+
+      - name: Build site
+        run: python digest.py
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+
+      - name: Save state
+        run: |
+          cp data/items.json "$RUNNER_TEMP/items.json"
+          git config user.name  "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch --orphan state
+          cp "$RUNNER_TEMP/items.json" items.json
+          git add items.json
+          git commit -q -m "state $(date -u +%Y-%m-%dT%H:%MZ)"
+          git push --force origin state
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
